@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-and-config-checks:
+    name: Python Syntax, Lint & Config Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install lint and YAML validation tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff pyyaml
+
+      - name: Compile Python sources
+        run: python -m compileall -q inference.py src
+
+      - name: Run Ruff critical lint checks
+        run: ruff check inference.py src --exclude src/solutions/parking_management.py --select E9,F63,F7,F82
+
+      - name: Validate config/value.yaml
+        run: python -c "import yaml; yaml.safe_load(open('config/value.yaml'))"
